@@ -1,16 +1,29 @@
 import type { Card, GameId, Side } from '../engine/types'
-import type { Action, Play, Settings, Stats } from '../state/room'
+import type { Play, Rule, Score, Settings, Stats } from '../state/room'
+
+/** Everything a game can do to the card on the table. */
+export interface CardActions {
+  update(play: Partial<Play>): void
+  pick(slot: Side, value: number, rule: Rule, restartTimer?: boolean): void
+  timeUp(rule: Rule): void
+  finish(score: Score, play?: Partial<Play>): void
+}
 
 /** Every game gets the same props: the card, what has happened on it, and a way to act. */
 export interface GameProps<G extends GameId> {
   card: Extract<Card, { game: G }>
   turn: Side
+  /** The player holding this phone, or null when one phone plays for both. */
+  me: Side | null
   play: Play
   players: [string, string]
   settings: Settings
   stats: Stats
-  send: (action: Action) => void
+  act: CardActions
 }
+
+/** After a live timer ends, how long to wait for a tap that is still on its way. */
+export const GRACE = 2000
 
 export const other = (side: Side): Side => (side === 0 ? 1 : 0)
 export const lookOf = (side: Side) => (side === 0 ? 'p1' : 'p2') as 'p1' | 'p2'

@@ -1,4 +1,4 @@
-import { useRoom } from '../state/context'
+import { useRoom } from '../state/useRoom'
 
 /** Only shows games that have actually been played. */
 export function StatList() {

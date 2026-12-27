@@ -1,12 +1,10 @@
 import { Spade, Trophy, Users } from 'lucide-react'
 import { feedback } from '../lib/feedback'
-import { useRoom } from '../state/context'
 
-export function BottomNav({ onPlayers }: { onPlayers: () => void }) {
-  const { room, send } = useRoom()
+export function BottomNav({ stats, onStats, onPlayers }: { stats: boolean; onStats: (open: boolean) => void; onPlayers: () => void }) {
   const items = [
-    { label: 'Games', icon: Spade, on: room.screen === 'lobby', go: () => send({ type: 'go', screen: 'lobby' }) },
-    { label: 'Scores', icon: Trophy, on: room.screen === 'stats', go: () => send({ type: 'go', screen: 'stats' }) },
+    { label: 'Games', icon: Spade, on: !stats, go: () => onStats(false) },
+    { label: 'Scores', icon: Trophy, on: stats, go: () => onStats(true) },
     { label: 'Players', icon: Users, on: false, go: onPlayers },
   ]
   return (

@@ -1,6 +1,6 @@
 # Game Room
 
-Seven card games for two people on a call. Built for phones first. No accounts and no server.
+Seven card games for two people on a call. Built for phones first. No accounts. Play live on two phones, or share one.
 
 ## Run it
 
@@ -44,11 +44,17 @@ Edit the files in `src/data/`. Nothing else has to change.
 
 In 5-Second Rule, `{me}` becomes the name of whoever is answering and `{them}` the other player.
 If the repo or site is public, so are the jokes you put in these files.
-Changing the cards also reshuffles the decks, so both phones need to reload to match.
+Changing the cards also reshuffles the decks, so both of you should reload after an update.
 
 ## Playing on two phones
 
-Pick "Two phones, same cards" and type the same 4-letter code on both. The code decides the shuffle, so both phones deal the same cards in the same order. The phones do not talk to each other: each of you taps on your own, and scores are kept on each phone. If one gets ahead, compare card numbers and use the back arrow.
+1. One of you picks "Two phones" and taps **Create a room**.
+2. Send the link, or read out the 4-letter code.
+3. The other opens the link, or types the code and taps **Join**.
+
+Both screens move together. Each player answers on their own phone, and picks stay hidden until both are in. The phone that made the room keeps the scores, so that player should keep Game Room open. If a phone locks or loses signal, it catches up when it comes back.
+
+"One phone" still works with no internet: one person taps for both.
 
 ## Folders
 
@@ -57,23 +63,26 @@ Pick "Two phones, same cards" and type the same 4-letter code on both. The code 
 src/
   data/         prompt packs (JSON), packs.ts loads them, games.ts has names, colors and icons
   engine/       deck.ts shuffles and deals, types.ts describes a card
-  state/        room.ts holds all state and rules, transport.ts is where live sync plugs in
+  state/        room.ts holds all state and rules, store.ts and wire.ts keep two phones in sync
   games/        one file per game, GameView.tsx picks the right one
   components/   cards, countdown ring, buttons, player sheet, lobby scene
   screens/      lobby, table, round over, scores
-  hooks/        useCountdown
-  lib/          vibration, sound and confetti
+  hooks/        countdown and card-finished effects
+  lib/          vibration, sound, confetti and the shared clock
   index.css     design tokens and card-back patterns
 ```
 
-## Adding live sync later
+## How live sync works
 
-All room state is one plain object, changed only by JSON actions through `reduce()` in `src/state/room.ts`. Timers store the time they started, not the seconds left.
+- `src/state/room.ts`: the whole room is one object, changed only by JSON actions through `reduce()`.
+- `src/state/store.ts`: the host's phone holds the real state. The guest applies its taps at once, sends them to the host, and gets the result back. It repeats anything not confirmed every 3 seconds.
+- `src/state/wire.ts`: carries the messages over Supabase Realtime Broadcast. Nothing is written to the database.
+- `src/lib/clock.ts`: lines up the two phones' clocks so timers match.
+- `src/config.ts`: the Supabase address and publishable key. This key is meant to be public. Never put a secret key here.
 
-1. In `transport.ts`, write a second transport that broadcasts each action to a channel named after the room code (Supabase Realtime or Firebase) and applies the ones that come in.
-2. Send the full room state to a phone that joins late.
-3. Keep `screen` and `settings.sound` local to each phone, and correct for clock differences in `startedAt`.
-4. Let only one phone report a timer running out.
+It shares the Supabase project used by mcu-marathon, whose keepalive job stops the free project from pausing. If that project is ever deleted or paused, two-phone mode stops working until `config.ts` points to another one.
+
+Room codes are for convenience, not security. Someone who guesses a code while you play could join.
 
 ## Design
 

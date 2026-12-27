@@ -4,19 +4,23 @@ import { Ring } from '../components/Ring'
 import { Button } from '../components/ui'
 import { useCountdown } from '../hooks/useCountdown'
 import { feedback } from '../lib/feedback'
-import { other, type GameProps } from './types'
+import { useOnDone } from '../hooks/useOnDone'
+import { now as clock } from '../lib/clock'
+import { GRACE, other, type GameProps } from './types'
 import type { Side } from '../engine/types'
 
 const LIMIT = 3000
 
-export function WordLightning({ card, turn, play, players, settings, send }: GameProps<'word-lightning'>) {
+export function WordLightning({ card, turn, me, play, players, settings, act }: GameProps<'word-lightning'>) {
   const { rally, startedAt, done } = play
   const now = ((turn + rally) % 2) as Side
-  const slip = () => {
-    feedback('bad')
-    send({ type: 'finish', score: { kind: 'word', slipped: now, rally } })
-  }
-  const left = useCountdown(done || !settings.wordTimer ? null : startedAt, LIMIT, slip)
+  const myGo = me === null || me === now
+  const slip = () => act.finish({ kind: 'word', slipped: now, rally })
+  const timer = done || !settings.wordTimer ? null : startedAt
+  // The phone whose go it is calls time. The other one only steps in if that never arrives.
+  const left = useCountdown(timer, LIMIT, () => { if (myGo) slip() })
+  useCountdown(myGo ? null : timer, LIMIT + GRACE, slip)
+  useOnDone(done, () => feedback('bad'))
   const passes = `${rally} ${rally === 1 ? 'word' : 'words'}`
 
   return (
@@ -32,18 +36,20 @@ export function WordLightning({ card, turn, play, players, settings, send }: Gam
         <div className="mx-auto grid w-full max-w-md gap-3">
           <button
             type="button"
+            disabled={!myGo}
             onClick={() => {
               feedback('tap')
-              send({ type: 'play', play: { startedAt: Date.now(), rally: startedAt === null ? rally : rally + 1 } })
+              // Live: a small head start for the time the tap takes to travel.
+              act.update({ startedAt: clock() + (me === null ? 0 : 250), rally: startedAt === null ? rally : rally + 1 })
             }}
             className={`flex min-h-36 items-center justify-center gap-5 rounded-3xl p-4 text-ink transition-transform active:scale-[.98] ${now ? 'bg-p2' : 'bg-p1'}`}
           >
-            {startedAt === null ? <span className="font-display text-3xl">{rally ? 'Keep going' : 'Start'}</span> : (
+            {startedAt === null ? <span className="font-display text-3xl">{myGo ? (rally ? 'Keep going' : 'Start') : `${players[now]} starts`}</span> : (
               <>
                 {settings.wordTimer && <span className="text-paper"><span className="grid rounded-full bg-ink p-1"><Ring left={left} total={LIMIT} size={84} /></span></span>}
                 <span className="min-w-0 text-left">
-                  <span className="block truncate font-display text-3xl">{players[now]}</span>
-                  <span className="text-lg font-bold">Say a word, then tap</span>
+                  <span className="block truncate font-display text-3xl">{me === null ? players[now] : myGo ? 'Your turn' : players[now]}</span>
+                  <span className="text-lg font-bold">{myGo ? 'Say a word, then tap' : 'Your turn is next'}</span>
                 </span>
               </>
             )}

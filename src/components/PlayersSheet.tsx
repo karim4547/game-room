@@ -1,26 +1,46 @@
-import { RefreshCw, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { randomCode } from '../engine/deck'
-import { useRoom } from '../state/context'
+import { X } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import type { Side } from '../engine/types'
+import { store } from '../state/store'
+import { useRoom } from '../state/useRoom'
+import { RoomPanel } from './RoomPanel'
 import { Button, IconButton } from './ui'
 
-export function PlayersSheet({ onClose }: { onClose: () => void }) {
-  const { room, send } = useRoom()
+function NameInput({ side, label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { side: Side; label: string }) {
+  return (
+    <label className="grid min-w-0 gap-1.5 font-semibold">
+      {label}
+      <input {...rest} maxLength={12} autoComplete="off" className={`h-13 w-full min-w-0 rounded-2xl px-4 text-lg font-bold text-ink placeholder:font-medium placeholder:text-ink/60 ${side ? 'bg-p2' : 'bg-p1'}`} />
+    </label>
+  )
+}
+
+const cleanCode = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
+
+/** Set up a room, or change names and leave it once you are in. */
+export function PlayersSheet({ invite, onClose }: { invite: string; onClose: () => void }) {
+  const { session, room, me, send } = useRoom()
   const ref = useRef<HTMLDialogElement>(null)
-  const [names, setNames] = useState(room.ready ? room.players : (['', ''] as [string, string]))
-  const [mode, setMode] = useState(room.mode)
-  const [code, setCode] = useState(room.code)
-  const codeOk = mode === 'one-phone' || code.length === 4
+  const inRoom = session !== null && !invite
+  const [mode, setMode] = useState<'live' | 'one-phone'>(invite ? 'live' : (session?.mode ?? 'live'))
+  const [name, setName] = useState(me !== null ? room.players[me] : session ? room.players[0] : '')
+  const [second, setSecond] = useState(session?.mode === 'one-phone' ? room.players[1] : '')
+  const [code, setCode] = useState(cleanCode(invite))
+  const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog?.open) dialog?.showModal()
   }, [])
 
-  const save = (e: FormEvent) => {
+  const mine = (fallback: string) => name.trim() || fallback
+  const create = () => { store.createRoom(mine('Player 1')); onClose() }
+  const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!codeOk) return
-    send({ type: 'setup', mode, code: codeOk && code.length === 4 ? code : room.code, players: [names[0].trim() || 'Player 1', names[1].trim() || 'Player 2'] })
+    if (inRoom && me !== null) send({ type: 'name', side: me, name: mine(room.players[me]) })
+    else if (mode === 'one-phone') store.playOnePhone([mine('Player 1'), second.trim() || 'Player 2'])
+    else if (code.length === 4) store.joinRoom(code, mine('Player 2'))
+    else return create()
     onClose()
   }
 
@@ -28,61 +48,74 @@ export function PlayersSheet({ onClose }: { onClose: () => void }) {
     <dialog
       ref={ref}
       aria-labelledby="players-title"
-      onCancel={(e) => { e.preventDefault(); if (room.ready) onClose() }}
-      className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-velvet p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-paper backdrop:bg-night/80 sm:rounded-3xl"
+      onCancel={(e) => { e.preventDefault(); if (session) onClose() }}
+      className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-velvet p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-paper backdrop:bg-night/80 sm:rounded-3xl"
     >
-      <form onSubmit={save} className="grid gap-5">
+      <form onSubmit={submit} className="grid gap-5">
         <div className="flex items-center justify-between">
-          <h2 id="players-title" className="font-display text-3xl">Who's playing?</h2>
-          {room.ready && <IconButton label="Close" onClick={onClose}><X /></IconButton>}
+          <h2 id="players-title" className="font-display text-3xl">{invite ? `Join room ${cleanCode(invite)}` : inRoom ? 'Players' : "Let's play"}</h2>
+          {session && <IconButton label="Close" onClick={onClose}><X /></IconButton>}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          {([0, 1] as const).map((i) => (
-            <label key={i} className="grid min-w-0 gap-1.5 font-semibold">
-              {i === 0 ? 'First player' : 'Second player'}
-              <input
-                id={`player-${i + 1}`}
-                value={names[i]}
-                maxLength={12}
-                autoComplete="off"
-                placeholder={`Player ${i + 1}`}
-                onChange={(e) => setNames(i === 0 ? [e.target.value, names[1]] : [names[0], e.target.value])}
-                className={`h-13 w-full min-w-0 rounded-2xl px-4 text-lg font-bold text-ink placeholder:font-medium placeholder:text-ink/60 ${i === 0 ? 'bg-p1' : 'bg-p2'}`}
-              />
-            </label>
-          ))}
-        </div>
+        {inRoom && me !== null ? (
+          <>
+            <NameInput id="my-name" side={me} label="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+            <RoomPanel />
+            <Button type="submit">Save</Button>
+          </>
+        ) : (
+          <>
+            {!invite && !inRoom && (
+              <fieldset className="grid grid-cols-2 gap-2">
+                <legend className="sr-only">How are you playing?</legend>
+                {([['live', 'Two phones', 'Synced live'], ['one-phone', 'One phone', 'One taps for both']] as const).map(([id, title, text]) => (
+                  <label key={id} className={`cursor-pointer rounded-2xl border-2 p-3 text-center has-focus-visible:border-paper ${mode === id ? 'border-lamp bg-night' : 'border-transparent bg-night/50'}`}>
+                    <input type="radio" name="mode" checked={mode === id} onChange={() => setMode(id)} className="sr-only" />
+                    <b className="block text-lg leading-snug">{title}</b><span className="block text-sm leading-snug text-haze">{text}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
 
-        <fieldset className="grid gap-2">
-          <legend className="mb-2 font-semibold">How are you playing?</legend>
-          {([
-            ['one-phone', 'One phone', 'One of you reads the cards aloud and taps for both.'],
-            ['two-phones', 'Two phones, same cards', 'You both see the same deck. Tap along together.'],
-          ] as const).map(([id, title, text]) => (
-            <label key={id} className={`flex cursor-pointer gap-3 rounded-2xl border-2 p-4 has-focus-visible:border-paper ${mode === id ? 'border-lamp bg-night' : 'border-transparent bg-night/50'}`}>
-              <input type="radio" name="mode" checked={mode === id} onChange={() => setMode(id)} className="mt-1 size-5 shrink-0 accent-lamp" />
-              <span><b className="block text-lg leading-snug">{title}</b><span className="text-haze">{text}</span></span>
-            </label>
-          ))}
-        </fieldset>
-
-        {mode === 'two-phones' && (
-          <div className="grid gap-2">
-            <label htmlFor="room-code" className="font-semibold">Deck code</label>
-            <div className="flex gap-2">
-              <input
-                id="room-code" value={code} maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-                className="h-14 w-full min-w-0 rounded-2xl bg-paper text-center font-display text-3xl tracking-[.2em] text-ink"
-              />
-              <Button look="quiet" onClick={() => setCode(randomCode())} aria-label="New code"><RefreshCw /></Button>
-            </div>
-            <p className="text-haze">Use the same code on both phones, with the names in the same order.</p>
-          </div>
+            {mode === 'one-phone' ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <NameInput id="player-1" side={0} label="First player" placeholder="Player 1" value={name} onChange={(e) => setName(e.target.value)} />
+                  <NameInput id="player-2" side={1} label="Second player" placeholder="Player 2" value={second} onChange={(e) => setSecond(e.target.value)} />
+                </div>
+                <Button type="submit">{inRoom ? 'Save' : 'Enter the game room'}</Button>
+              </>
+            ) : (
+              <>
+                <NameInput id="my-name" side={invite || code ? 1 : 0} label="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+                {invite ? <Button type="submit">Join the room</Button> : (
+                  <>
+                    <Button onClick={create} disabled={code.length > 0}>Create a room</Button>
+                    <div className="grid gap-1.5">
+                      <label htmlFor="room-code" className="font-semibold">Or join with a code</label>
+                      <div className="grid grid-cols-[1fr_auto] gap-2">
+                        <input
+                          id="room-code" value={code} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                          onChange={(e) => setCode(cleanCode(e.target.value))}
+                          className="h-14 w-full min-w-0 rounded-2xl bg-paper text-center font-display text-3xl tracking-[.2em] text-ink"
+                        />
+                        <Button type="submit" look={code.length === 4 ? 'lamp' : 'quiet'} disabled={code.length !== 4}>Join</Button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+          </>
         )}
 
-        <Button type="submit" disabled={!codeOk}>{room.ready ? 'Save' : 'Enter the game room'}</Button>
+        {inRoom && (leaving ? (
+          <div className="grid grid-cols-2 gap-3">
+            <p className="col-span-2 text-center font-bold">Leave and clear the scores on this phone?</p>
+            <Button look="quiet" onClick={() => setLeaving(false)}>Stay</Button>
+            <Button onClick={() => { store.leave(); onClose() }}>Leave</Button>
+          </div>
+        ) : <Button look="quiet" onClick={() => setLeaving(true)}>Change how you play</Button>)}
       </form>
     </dialog>
   )

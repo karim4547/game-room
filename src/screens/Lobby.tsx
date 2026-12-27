@@ -1,14 +1,15 @@
 import { Pencil } from 'lucide-react'
+import { RoomPanel } from '../components/RoomPanel'
 import { TableScene } from '../components/TableScene'
 import { CardBack } from '../components/FlipCard'
 import { GAMES } from '../data/games'
 import { GAME_IDS } from '../data/packs'
 import type { TableId } from '../engine/types'
 import { feedback } from '../lib/feedback'
-import { useRoom } from '../state/context'
+import { useRoom } from '../state/useRoom'
 
 export function Lobby({ onEditPlayers }: { onEditPlayers: () => void }) {
-  const { room, send } = useRoom()
+  const { room, me, send } = useRoom()
   const open = (table: TableId) => { feedback('tap'); send({ type: 'open', table }) }
 
   return (
@@ -28,9 +29,7 @@ export function Lobby({ onEditPlayers }: { onEditPlayers: () => void }) {
       </div>
 
       <section aria-label="Games" className="flex-1 bg-felt pt-7 pb-28">
-        {room.mode === 'two-phones' && (
-          <p className="mb-5 text-center font-semibold">Same cards on both phones with code <b className="font-display text-xl tracking-widest text-lamp">{room.code}</b></p>
-        )}
+        {me !== null && <div className="mx-auto mb-7 max-w-md px-4"><RoomPanel /></div>}
         <div className="mx-auto grid max-w-4xl grid-cols-2 gap-x-4 gap-y-6 px-4 sm:grid-cols-3">
           {GAME_IDS.map((id) => (
             <button key={id} type="button" onClick={() => open(id)} className="group flex flex-col text-left transition-transform active:scale-95">

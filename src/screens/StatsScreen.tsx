@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from '../components/ui'
-import { useRoom } from '../state/context'
+import { useRoom } from '../state/useRoom'
 import { StatList } from './StatList'
 
 export function StatsScreen() {
-  const { room, send } = useRoom()
+  const { room, me, send } = useRoom()
   const [asking, setAsking] = useState(false)
   const [a, b] = room.stats.votes
   const headline = a === b ? "Tonight's score" : `${room.players[a > b ? 0 : 1]} is the likely one`
@@ -22,7 +22,7 @@ export function StatsScreen() {
           <StatList />
           {asking ? (
             <div className="grid grid-cols-2 gap-3">
-              <p className="col-span-2 text-center text-lg font-bold">Clear every score on this phone?</p>
+              <p className="col-span-2 text-center text-lg font-bold">{me === null ? 'Clear every score?' : 'Clear every score for both of you?'}</p>
               <Button look="velvet" onClick={() => setAsking(false)}>Keep them</Button>
               <Button onClick={() => { send({ type: 'reset-stats' }); setAsking(false) }}>Clear scores</Button>
             </div>
