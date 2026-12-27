@@ -1,6 +1,6 @@
 # Game Room
 
-Seven card games for two people on a call. Built for phones first. No accounts. Play live on two phones, or share one.
+Thirteen card games for two people on a call, plus Mix It Up, which shuffles them all. Built for phones first. No accounts. Play live on two phones, or share one.
 
 ## Run it
 
@@ -41,6 +41,13 @@ Edit the files in `src/data/`. Nothing else has to change.
 | `two-truths.json` | A theme to tell stories about |
 | `hot-takes.json` | One statement |
 | `word-starters.json` | One word |
+| `closer.json` | `"Pack name": ["Iron Man", "Thor"]` for Who's Closer? (any name can still be typed) |
+| `on-beat.json` | 3 or 4 rhymes: `[["🐱", "cat"], ["🎩", "hat"], ["🦇", "bat"]]` |
+| `same-word.json` | A hint for the first word |
+| `blind-ranking.json` | `{ "topic": "Pets", "items": [five things] }` (exactly five) |
+| `finger-down.json` | The end of "Put a finger down if ..." |
+| `know-me.json` | Something to guess about the other player |
+| `one-goes.json` | `["Pizza", "Burgers", "Pasta", "Fried chicken"]` (exactly four) |
 
 In 5-Second Rule, `{me}` becomes the name of whoever is answering and `{them}` the other player.
 If the repo or site is public, so are the jokes you put in these files.
@@ -77,6 +84,7 @@ src/
 - `src/state/room.ts`: the whole room is one object, changed only by JSON actions through `reduce()`.
 - `src/state/store.ts`: the host's phone holds the real state. The guest applies its taps at once, sends them to the host, and gets the result back. It repeats anything not confirmed every 3 seconds.
 - `src/state/wire.ts`: carries the messages over Supabase Realtime Broadcast. Nothing is written to the database.
+- When you change what a room holds or how its actions work, raise `version` in `room.ts` and `WIRE_VERSION` in `wire.ts`, so an old page never plays with a new one.
 - `src/lib/clock.ts`: lines up the two phones' clocks so timers match.
 - `src/config.ts`: the Supabase address and publishable key. This key is meant to be public. Never put a secret key here.
 

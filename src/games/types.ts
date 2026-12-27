@@ -6,6 +6,8 @@ export interface CardActions {
   update(play: Partial<Play>): void
   pick(slot: Side, value: number, rule: Rule, restartTimer?: boolean): void
   timeUp(rule: Rule): void
+  word(slot: Side, value: string, round: number, untilSame: boolean): void
+  place(sides: Side[], item: number, rank: number): void
   finish(score: Score, play?: Partial<Play>): void
 }
 

@@ -1,0 +1,22 @@
+[
+  { "topic": "Fast food", "items": ["Pizza", "Shawarma", "Burger", "Fried chicken", "Hot dog"] },
+  { "topic": "Superpowers", "items": ["Flying", "Reading minds", "Invisibility", "Time travel", "Super strength"] },
+  { "topic": "Avengers", "items": ["Hawkeye", "Iron Man", "Thor", "Black Widow", "Hulk"] },
+  { "topic": "Ice cream flavors", "items": ["Vanilla", "Mango", "Chocolate", "Pistachio", "Strawberry"] },
+  { "topic": "Ways to spend a Friday", "items": ["Sleeping", "Beach", "Cinema", "Family lunch", "Gaming"] },
+  { "topic": "Pets", "items": ["Cat", "Parrot", "Dog", "Hamster", "Turtle"] },
+  { "topic": "Chores", "items": ["Dishes", "Laundry", "Vacuuming", "Ironing", "Taking out the trash"] },
+  { "topic": "Dream trips", "items": ["Japan", "Italy", "Maldives", "New York", "Iceland"] },
+  { "topic": "Breakfasts", "items": ["Foul and falafel", "Pancakes", "Cereal", "Eggs and cheese", "Croissant"] },
+  { "topic": "Movie types", "items": ["Horror", "Comedy", "Romance", "Superhero", "Animation"] },
+  { "topic": "Pet peeves", "items": ["Loud chewing", "Being late", "Slow walkers", "Dry texting", "Spoilers"] },
+  { "topic": "Apps to live without", "items": ["TikTok", "WhatsApp", "YouTube", "Instagram", "Maps"] },
+  { "topic": "Snacks", "items": ["Chips", "Popcorn", "Chocolate", "Nuts", "Cookies"] },
+  { "topic": "Seasons and weather", "items": ["Hot sun", "Light rain", "Thunderstorm", "Snow", "Cool breeze"] },
+  { "topic": "Gifts", "items": ["Handmade letter", "Flowers", "Perfume", "Surprise trip", "Gadget"] },
+  { "topic": "School subjects", "items": ["Math", "History", "PE", "Art", "Biology"] },
+  { "topic": "Ways to say sorry", "items": ["Food", "Long message", "A call", "A meme", "Showing up in person"] },
+  { "topic": "Desserts", "items": ["Kunafa", "Cheesecake", "Brownies", "Rice pudding", "Donuts"] },
+  { "topic": "Fears", "items": ["Spiders", "Heights", "The dark", "Public speaking", "Deep water"] },
+  { "topic": "Marvel villains", "items": ["Loki", "Red Skull", "Whiplash", "Abomination", "Obadiah Stane"] }
+]

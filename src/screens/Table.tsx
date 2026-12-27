@@ -1,7 +1,7 @@
 import { ArrowLeft, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { Button, IconButton, Toggle } from '../components/ui'
 import { GAMES } from '../data/games'
-import { MORE_LIKELY_CATEGORIES } from '../data/packs'
+import { CATEGORIES } from '../data/packs'
 import { deal } from '../engine/deck'
 import { GameView } from '../games/GameView'
 import { feedback } from '../lib/feedback'
@@ -39,9 +39,9 @@ export function Table({ sound, onSound }: { sound: boolean; onSound: () => void 
 
       {room.roundOver ? <RoundOver /> : (
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {table === 'more-likely' && (
-            <div role="group" aria-label="Category" className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:justify-center">
-              {[null, ...MORE_LIKELY_CATEGORIES].map((c) => (
+          {CATEGORIES[table] && (
+            <div role="group" aria-label="Category" className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+              {[null, ...CATEGORIES[table]].map((c) => (
                 <button key={c ?? 'all'} type="button" aria-pressed={category === c} onClick={() => { feedback('tap'); send({ type: 'category', category: c }) }} className={`min-h-11 shrink-0 rounded-xl px-4 font-bold ${category === c ? 'bg-paper text-ink' : 'bg-rail'}`}>
                   {c ?? 'All'}
                 </button>

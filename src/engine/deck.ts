@@ -7,7 +7,7 @@ import type { Card, Dealt, Side, TableId } from './types'
  * order without a server. The only thing to remember is a position.
  */
 
-function hash(text: string) {
+export function hash(text: string) {
   let h = 1779033703 ^ text.length
   for (let i = 0; i < text.length; i++) {
     h = Math.imul(h ^ text.charCodeAt(i), 3432918353)
@@ -17,7 +17,7 @@ function hash(text: string) {
 }
 
 /** Mulberry32: a tiny random generator that repeats for the same seed. */
-function rng(seed: number) {
+export function rng(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)

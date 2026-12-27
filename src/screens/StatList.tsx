@@ -12,13 +12,20 @@ export function StatList() {
     s.five.nailed[0] + s.five.nailed[1] > 0 && ['Fastest 5-second answer', pair(secs(s.five.fastest[0]), secs(s.five.fastest[1]))],
     s.lies.fooled[0] + s.lies.fooled[1] + s.lies.caught[0] + s.lies.caught[1] > 0 && ['Lies caught', pair(...s.lies.caught)],
     s.words.slips[0] + s.words.slips[1] > 0 && ['Hesitated', pair(...s.words.slips)],
+    s.closer.found[0] + s.closer.found[1] > 0 && ['Characters guessed', pair(...s.closer.found)],
+    s.closer.found[0] + s.closer.found[1] > 0 && ['Fewest questions', pair(s.closer.fewest[0] ?? '-', s.closer.fewest[1] ?? '-')],
+    s.beat[0] + s.beat[1] > 0 && ['Stayed on beat', pair(...s.beat)],
+    s.known.asked[0] + s.known.asked[1] > 0 && ['Knows the other', pair(...s.known.right)],
+    s.fingers[0] + s.fingers[1] > 0 && ['Fingers down', pair(...s.fingers)],
   ].filter((row) => row !== false) as [string, readonly [string | number, string | number]][]
 
   const shared = [
     ['Cards played', s.cards],
-    s.sync.total > 0 && ['Same pick in This or That', `${s.sync.matched} of ${s.sync.total}`],
+    s.sync.total > 0 && ['Same pick', `${s.sync.matched} of ${s.sync.total}`],
     s.takes.agreed + s.takes.split > 0 && ['Hot takes you agreed on', `${s.takes.agreed} of ${s.takes.agreed + s.takes.split}`],
     s.words.slips[0] + s.words.slips[1] > 0 && ['Longest word chain', s.words.bestRally],
+    s.meld.fewest !== null && ['Fastest same word', `${s.meld.fewest} ${s.meld.fewest === 1 ? 'try' : 'tries'}`],
+    s.ranking.total > 0 && ['Ranked the same', `${s.ranking.same} of ${s.ranking.total}`],
   ].filter((row) => row !== false) as [string, string | number][]
 
   return (

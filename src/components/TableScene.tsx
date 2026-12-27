@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
-import { GAME_IDS } from '../data/packs'
+import type { GameId } from '../engine/types'
 import { CardBack } from './FlipCard'
+
+const FAN: GameId[] = ['closer', 'more-likely', 'five-second', 'blind-ranking', 'hot-takes', 'word-lightning']
 
 /** The lamp, its light and a fanned deck. It is the Mix It Up button. */
 export function TableScene({ onOpen }: { onOpen: () => void }) {
@@ -20,8 +22,8 @@ export function TableScene({ onOpen }: { onOpen: () => void }) {
         <path d="M138 60q57 15 114 0l0 5q-57 15 -114 0Z" fill="#ffcf6e" />
       </svg>
       <span className="absolute inset-x-0 top-24 flex justify-center">
-        {GAME_IDS.map((id, i) => {
-          const at = i - (GAME_IDS.length - 1) / 2
+        {FAN.map((id, i) => {
+          const at = i - (FAN.length - 1) / 2
           return (
             <motion.span
               key={id}

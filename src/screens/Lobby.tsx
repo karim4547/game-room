@@ -2,8 +2,7 @@ import { Pencil } from 'lucide-react'
 import { RoomPanel } from '../components/RoomPanel'
 import { TableScene } from '../components/TableScene'
 import { CardBack } from '../components/FlipCard'
-import { GAMES } from '../data/games'
-import { GAME_IDS } from '../data/packs'
+import { GAMES, LOBBY } from '../data/games'
 import type { TableId } from '../engine/types'
 import { feedback } from '../lib/feedback'
 import { useRoom } from '../state/useRoom'
@@ -30,15 +29,20 @@ export function Lobby({ onEditPlayers }: { onEditPlayers: () => void }) {
 
       <section aria-label="Games" className="flex-1 bg-felt pt-7 pb-28">
         {me !== null && <div className="mx-auto mb-7 max-w-md px-4"><RoomPanel /></div>}
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-x-4 gap-y-6 px-4 sm:grid-cols-3">
-          {GAME_IDS.map((id) => (
-            <button key={id} type="button" onClick={() => open(id)} className="group flex flex-col text-left transition-transform active:scale-95">
-              <CardBack game={id} iconSize={30} className="h-32 w-full transition-transform group-hover:-translate-y-1 group-hover:-rotate-1" />
-              <span className="mt-2.5 px-1 font-display text-xl leading-tight">{GAMES[id].name}</span>
-              <span className="px-1 leading-snug">{GAMES[id].hint}</span>
-            </button>
-          ))}
-        </div>
+        {LOBBY.map(({ title, games }) => (
+          <div key={title} className="mx-auto mb-9 max-w-4xl px-4">
+            <h2 className="mb-3 px-1 font-display text-2xl text-lamp">{title}</h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+              {games.map((id) => (
+                <button key={id} type="button" onClick={() => open(id)} className="group flex flex-col text-left transition-transform active:scale-95">
+                  <CardBack game={id} iconSize={26} className="h-28 w-full transition-transform group-hover:-translate-y-1 group-hover:-rotate-1" />
+                  <span className="mt-2.5 px-1 font-display text-xl leading-tight">{GAMES[id].name}</span>
+                  <span className="px-1 leading-snug">{GAMES[id].hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
     </main>
   )

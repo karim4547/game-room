@@ -46,3 +46,24 @@ export function celebrate(size: 'small' | 'big' = 'small') {
   void confetti({ ...base, particleCount: 80, angle: 60, spread: 70, origin: { x: 0, y: 0.7 } })
   void confetti({ ...base, particleCount: 80, angle: 120, spread: 70, origin: { x: 1, y: 0.7 } })
 }
+
+/** The drum in Say It on Beat. A low hit on the first of every four. */
+export function drum(accent: boolean) {
+  if (!sound) return
+  try {
+    audio ??= new AudioContext()
+    void audio.resume()
+    const t = audio.currentTime
+    const osc = audio.createOscillator()
+    const gain = audio.createGain()
+    osc.frequency.setValueAtTime(accent ? 170 : 420, t)
+    osc.frequency.exponentialRampToValueAtTime(accent ? 45 : 220, t + 0.12)
+    gain.gain.setValueAtTime(accent ? 0.5 : 0.16, t)
+    gain.gain.exponentialRampToValueAtTime(0.001, t + (accent ? 0.2 : 0.09))
+    osc.connect(gain).connect(audio.destination)
+    osc.start(t)
+    osc.stop(t + 0.22)
+  } catch {
+    // The highlight still shows the beat.
+  }
+}

@@ -34,13 +34,13 @@ export function FlipCard({ game, delay = 0, tilt = 0, className = '', children }
 }
 
 /** The usual card: one prompt on paper. */
-export function PromptCard({ game, note, children }: { game: TableId; note?: string; children: string }) {
+export function PromptCard({ game, note, compact, children }: { game: TableId; note?: string; compact?: boolean; children: string }) {
   const { color, icon: Icon } = GAMES[game]
-  const size = children.length < 14 ? 'text-5xl' : children.length < 38 ? 'text-4xl' : 'text-3xl'
+  const size = compact ? 'text-3xl' : children.length < 14 ? 'text-5xl' : children.length < 38 ? 'text-4xl' : 'text-3xl'
   return (
-    <FlipCard game={game} tilt={-1} className="mx-auto min-h-64 w-full max-w-sm flex-1 max-h-96">
-      <div className="flex size-full flex-col justify-between rounded-3xl bg-paper p-6 text-ink">
-        <span className="grid size-11 place-items-center rounded-full" style={{ background: color }}><Icon size={22} strokeWidth={2.5} aria-hidden /></span>
+    <FlipCard game={game} tilt={-1} className={`mx-auto w-full max-w-sm ${compact ? 'h-36 shrink-0' : 'min-h-64 flex-1 max-h-96'}`}>
+      <div className={`flex size-full flex-col justify-between rounded-3xl bg-paper text-ink ${compact ? 'p-5' : 'p-6'}`}>
+        {!compact && <span className="grid size-11 place-items-center rounded-full" style={{ background: color }}><Icon size={22} strokeWidth={2.5} aria-hidden /></span>}
         <p className={`font-display leading-[1.08] text-balance ${size}`}>{children}</p>
         <p className="min-h-6 font-semibold">{note}</p>
       </div>

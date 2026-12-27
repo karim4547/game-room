@@ -1,5 +1,5 @@
 import type { Side } from '../engine/types'
-import type { RoomState } from './room'
+import { freshPlay, freshRoom, freshStats, type RoomState } from './room'
 
 /** What this phone knows about itself. Never sent to the other one. */
 export type Session =
@@ -26,7 +26,12 @@ const SOUND = 'game-room-sound'
 export function loadSaved(): Saved | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return saved?.session && saved.snapshot?.room?.version === 2 ? saved : null
+    const room = saved?.snapshot?.room
+    if (!saved?.session || !(room?.version >= 2)) return null
+    // Rooms from before a new game was added keep their scores and get the missing parts.
+    const version = freshRoom().version
+    if (room.version !== version) saved.snapshot.room = { ...room, version, play: freshPlay(), stats: { ...freshStats(), ...room.stats } }
+    return saved
   } catch {
     return null
   }
