@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+@import '@fontsource/bagel-fat-one/latin.css';
+@import '@fontsource-variable/figtree';
+
+/* Design tokens. Each one becomes Tailwind classes: bg-felt, text-lamp, and so on. */
+@theme {
+  --color-night: #26101d; /* the room */
+  --color-velvet: #422033; /* raised panels */
+  --color-felt: #12605a; /* the table */
+  --color-rail: #0b4642; /* table edge, wells */
+  --color-paper: #fff0d9; /* card faces */
+  --color-ink: #2a1020; /* text on cards */
+  --color-lamp: #ffcf6e; /* the light, main buttons */
+  --color-haze: #d9bccb; /* quiet text on night */
+  --color-p1: #ff8577;
+  --color-p2: #7fd8c4;
+  --color-alarm: #ff5a4d;
+
+  --font-display: 'Bagel Fat One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-night); }
+  body { @apply bg-night font-sans text-paper antialiased; overscroll-behavior-y: none; }
+  button { @apply cursor-pointer touch-manipulation select-none; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--color-lamp); outline-offset: 3px; }
+  dialog { margin: auto auto 0; }
+  @media (min-width: 640px) { dialog { margin: auto; } }
+}
+
+/* Two faces of a flipping card. */
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+/* Card-back patterns: ink on the game's color. */
+.pat { --i: #2a102026; }
+.pat-dots { background-image: radial-gradient(var(--i) 26%, transparent 28%); background-size: 18px 18px; }
+.pat-split { background-image: repeating-linear-gradient(135deg, var(--i) 0 8px, transparent 8px 18px); }
+.pat-rings { background-image: repeating-radial-gradient(circle at 50% 50%, var(--i) 0 6px, transparent 6px 16px); }
+.pat-diamonds { background-image: conic-gradient(from 45deg at 50% 50%, var(--i) 25%, transparent 0 50%, var(--i) 0 75%, transparent 0); background-size: 22px 22px; }
+.pat-waves { background-image: radial-gradient(circle at 50% 100%, transparent 38%, var(--i) 40% 58%, transparent 60%); background-size: 24px 14px; }
+.pat-zig { background-image: linear-gradient(135deg, var(--i) 25%, transparent 25%), linear-gradient(225deg, var(--i) 25%, transparent 25%); background-size: 16px 16px; }
