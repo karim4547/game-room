@@ -7,6 +7,7 @@ export function StatList() {
   const secs = (ms: number | null) => (ms === null ? '-' : `${(ms / 1000).toFixed(1)} s`)
 
   const versus = [
+    s.duels.wins[0] + s.duels.wins[1] > 0 && ['Head-to-head wins', pair(...s.duels.wins)],
     s.votes[0] + s.votes[1] > 0 && ['Voted most likely', pair(...s.votes)],
     s.five.tried[0] + s.five.tried[1] > 0 && ['Best 5-second streak', pair(...s.five.best)],
     s.five.nailed[0] + s.five.nailed[1] > 0 && ['Fastest 5-second answer', pair(secs(s.five.fastest[0]), secs(s.five.fastest[1]))],
@@ -21,6 +22,7 @@ export function StatList() {
 
   const shared = [
     ['Cards played', s.cards],
+    s.team.tried > 0 && ['Won as a team', `${s.team.won} of ${s.team.tried}`],
     s.sync.total > 0 && ['Same pick', `${s.sync.matched} of ${s.sync.total}`],
     s.takes.agreed + s.takes.split > 0 && ['Hot takes you agreed on', `${s.takes.agreed} of ${s.takes.agreed + s.takes.split}`],
     s.words.slips[0] + s.words.slips[1] > 0 && ['Longest word chain', s.words.bestRally],

@@ -4,7 +4,7 @@ import type { Action } from './room'
 import type { Snapshot } from './session'
 
 /** Raise this when the rules change, so an old page and a new one never mix. */
-const WIRE_VERSION = 3
+const WIRE_VERSION = 4
 
 export type Message =
   /** Guest to host: "I'm here", what I have, and anything not confirmed yet. */

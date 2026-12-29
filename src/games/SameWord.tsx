@@ -44,7 +44,7 @@ export function SameWord({ card, me, play, players, act }: GameProps<'same-word'
             ) : <p className="font-display text-3xl">Any word you like</p>}
           </div>
           {words[me] === null
-            ? <WordForm key={log.length} label={`Word ${log.length + 1}`} look={lookOf(me)} send="Send" onSend={(w) => { feedback('tap'); act.word(me, w, log.length, true) }} />
+            ? <WordForm key={log.length} label={`Word ${log.length + 1}`} look={lookOf(me)} send="Send" onSend={(w) => { feedback('tap'); act.word(me, w, log.length, 'meld') }} />
             : <p className="grid min-h-14 place-items-center text-center text-lg font-bold">You said "{words[me]}". Waiting for {players[other(me)]}</p>}
           {words[me] === null && words[other(me)] !== null && <p className="text-center font-semibold">{players[other(me)]} is ready.</p>}
           {log.length > 1 && <p className="mx-auto max-w-md text-center text-haze">Before: {log.slice(0, -1).map((t) => `${t.a} + ${t.b}`).join(', ')}</p>}

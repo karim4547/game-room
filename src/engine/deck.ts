@@ -1,4 +1,5 @@
 import { CARDS, GAME_IDS } from '../data/packs'
+import { NEEDS_TWO_PHONES } from '../data/places'
 import type { Card, Dealt, Side, TableId } from './types'
 
 /*
@@ -26,7 +27,7 @@ export function rng(seed: number) {
   }
 }
 
-function shuffle<T>(items: T[], random: () => number) {
+export function shuffle<T>(items: readonly T[], random: () => number) {
   const out = [...items]
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
@@ -36,8 +37,8 @@ function shuffle<T>(items: T[], random: () => number) {
 }
 
 /** Shuffles every game together, never the same game twice in a row while others have cards. */
-function mix(random: () => number) {
-  const piles = GAME_IDS.map((id) => shuffle(CARDS[id], random))
+function mix(random: () => number, twoPhones: boolean) {
+  const piles = GAME_IDS.filter((id) => twoPhones || !NEEDS_TWO_PHONES.includes(id)).map((id) => shuffle(CARDS[id], random))
   const out: Card[] = []
   let last = -1
   for (;;) {
@@ -51,12 +52,12 @@ function mix(random: () => number) {
 
 const cache = new Map<string, Card[]>()
 
-function buildDeck(code: string, table: TableId, category: string | null, lap: number) {
-  const seed = [code, table, category ?? 'all', lap].join('/')
+function buildDeck(code: string, table: TableId, category: string | null, lap: number, twoPhones: boolean) {
+  const seed = [code, table, category ?? 'all', lap, twoPhones].join('/')
   let deck = cache.get(seed)
   if (!deck) {
     const random = rng(hash(seed))
-    if (table === 'mix') deck = mix(random)
+    if (table === 'mix') deck = mix(random, twoPhones)
     else {
       const pool = CARDS[table].filter((c) => !category || ('category' in c && c.category === category))
       deck = shuffle(pool, random)
@@ -69,12 +70,12 @@ function buildDeck(code: string, table: TableId, category: string | null, lap: n
 /** Remembers progress separately for each table and category. */
 export const deckKey = (table: TableId, category: string | null) => `${table}:${category ?? 'all'}`
 
-export function deal(code: string, table: TableId, category: string | null, position: number): Dealt | null {
-  const size = buildDeck(code, table, category, 0).length
+export function deal(code: string, table: TableId, category: string | null, position: number, twoPhones: boolean): Dealt | null {
+  const size = buildDeck(code, table, category, 0, twoPhones).length
   if (!size) return null
   const lap = Math.floor(position / size)
   return {
-    card: buildDeck(code, table, category, lap)[position % size],
+    card: buildDeck(code, table, category, lap, twoPhones)[position % size],
     key: `${code}/${deckKey(table, category)}/${position}`,
     number: position + 1,
     turn: (position % 2) as Side,

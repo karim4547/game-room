@@ -1,5 +1,7 @@
-import { deckKey, randomCode } from '../engine/deck'
-import type { Side, TableId } from '../engine/types'
+import { PLACES, placeOf, type PlaceId } from '../data/places'
+import { deal, deckKey, randomCode } from '../engine/deck'
+import type { GameId, Side, TableId } from '../engine/types'
+import { countWins, WINS_NEEDED, type DuelGame } from '../lib/duel'
 import { sameWord } from '../lib/text'
 
 /*
@@ -36,6 +38,24 @@ export interface Play {
   secret: string | null
   /** Who's Closer?: the two names being compared. */
   ask: [string, string] | null
+  /** Board games and the maze: every move so far. The board is replayed from these (lib/boards.ts). */
+  moves: number[]
+  /** Story lines, or guesses at a drawing. */
+  lines: string[]
+  /** Each player's drawing. */
+  ink: [Stroke[], Stroke[]]
+}
+
+/** One line on the canvas. `p` holds the points, two characters per coordinate (see Canvas). */
+export interface Stroke { color: number; width: number; p: string }
+
+/** The town you walk around in. It outlives sessions and rooms. */
+export interface World {
+  /** Cards finished, ever. This is what brings souvenirs to town. */
+  lights: number
+  places: Record<PlaceId, number>
+  /** Where each player is standing. */
+  at: [PlaceId, PlaceId]
 }
 
 export type Rank = (number | null)[]
@@ -56,12 +76,19 @@ export interface Stats {
   /** Fingers down in the game being played. Starts again after someone runs out. */
   fingers: Pair
   known: { right: Pair; asked: Pair }
+  /** Head-to-head wins, all games together. */
+  duels: { wins: Pair; draws: number }
+  /** Won or lost as a team. */
+  team: { won: number; tried: number }
 }
 
 export interface Settings { rapid: boolean; wordTimer: boolean }
 
 export interface RoomState {
-  version: 3
+  version: 4
+  /** Two phones, or one shared. Decides which games can come up. */
+  twoPhones: boolean
+  world: World
   players: [string, string]
   code: string
   screen: 'lobby' | 'table'
@@ -87,9 +114,22 @@ export type Score =
   | { kind: 'ranking'; same: number; total: number }
   | { kind: 'fingers'; sides: Side[] }
   | { kind: 'known'; guesser: Side; right: boolean }
+  /** null = a draw. */
+  | { kind: 'duel'; winner: Side | null }
+  | { kind: 'team'; won: boolean }
+  /** Nothing to win. It still lights up the town. */
+  | { kind: 'shared' }
 
 /** How a pair of picks is scored once both are in. */
 export type Rule = { game: 'match' } | { game: 'vote' } | { game: 'take' } | { game: 'finger' } | { game: 'lie'; teller: Side }
+
+/**
+ * What happens once both typed answers are in.
+ * hold: nothing. both: the card is finished. meld: again until they match. rps, reaction: first to three rounds.
+ */
+export type WordMode = 'hold' | 'both' | 'meld' | DuelGame
+
+export type InkStep = { do: 'start'; stroke: Stroke } | { do: 'extend'; p: string } | { do: 'undo' } | { do: 'clear' }
 
 /*
  * `on` is the card an action was meant for. If the other phone has already
@@ -105,7 +145,11 @@ export type Action =
   /** One choice. Merged into the pair, so both phones can pick at the same moment. */
   | { type: 'pick'; on: string; slot: Side; value: number; rule: Rule; restartTimer?: boolean }
   /** A typed answer. `round` stops a late word from landing in the next try. */
-  | { type: 'word'; on: string; slot: Side; value: string; round: number; untilSame: boolean }
+  | { type: 'word'; on: string; slot: Side; value: string; round: number; mode: WordMode }
+  /** The next move. `at` is its place in the list, so the same turn can't be played twice. */
+  | { type: 'move'; on: string; at: number; move: number }
+  | { type: 'line'; on: string; at: number; text: string }
+  | { type: 'ink'; on: string; side: Side; step: InkStep }
   /** Blind Ranking. `sides`: whose lists it goes on (both when one phone ranks for two). */
   | { type: 'place'; on: string; sides: Side[]; item: number; rank: number }
   /** Fills in whoever never answered. */
@@ -115,9 +159,12 @@ export type Action =
   | { type: 'continue' }
   | { type: 'setting'; key: keyof Settings; value: boolean }
   | { type: 'reset-stats' }
+  | { type: 'walk'; side: Side; to: PlaceId }
+  /** A guest arriving with a town of their own. The brighter one wins, place by place. */
+  | { type: 'bring-world'; world: World }
 
 export const freshPlay = (): Play => ({ picks: [null, null], startedAt: null, rally: 0, done: false, outcome: null,
-  words: [null, null], log: [], ranks: [Array(RANKS).fill(null), Array(RANKS).fill(null)], secret: null, ask: null,
+  words: [null, null], log: [], ranks: [Array(RANKS).fill(null), Array(RANKS).fill(null)], secret: null, ask: null, moves: [], lines: [], ink: [[], []],
 })
 
 export const freshStats = (): Stats => ({
@@ -134,10 +181,20 @@ export const freshStats = (): Stats => ({
   ranking: { same: 0, total: 0 },
   fingers: [0, 0],
   known: { right: [0, 0], asked: [0, 0] },
+  duels: { wins: [0, 0], draws: 0 },
+  team: { won: 0, tried: 0 },
 })
 
-export const freshRoom = (code = randomCode(), players: [string, string] = ['Player 1', 'Player 2']): RoomState => ({
-  version: 3,
+export const freshWorld = (lights = 0): World => ({
+  lights,
+  places: Object.fromEntries(PLACES.map((p) => [p.id, 0])) as World['places'],
+  at: ['lounge', 'lounge'],
+})
+
+export const freshRoom = (code = randomCode(), players: [string, string] = ['Player 1', 'Player 2'], twoPhones = true, world = freshWorld()): RoomState => ({
+  version: 4,
+  twoPhones,
+  world,
   players,
   code,
   screen: 'lobby',
@@ -209,6 +266,12 @@ function addScore(stats: Stats, score: Score): Stats {
     }
     case 'known':
       return { ...s, known: { right: score.right ? bump(s.known.right, score.guesser) : s.known.right, asked: bump(s.known.asked, score.guesser) } }
+    case 'duel':
+      return { ...s, duels: score.winner === null ? { ...s.duels, draws: s.duels.draws + 1 } : { ...s.duels, wins: bump(s.duels.wins, score.winner) } }
+    case 'team':
+      return { ...s, team: { won: s.team.won + (score.won ? 1 : 0), tried: s.team.tried + 1 } }
+    case 'shared':
+      return s
   }
 }
 
@@ -219,6 +282,19 @@ function scorePicks([a, b]: [number, number], rule: Rule): Score {
     case 'take': return { kind: 'take', agreed: a === b }
     case 'finger': return { kind: 'fingers', sides: ([0, 1] as Side[]).filter((side) => (side ? b : a) === 1) }
     case 'lie': return { kind: 'lie', teller: rule.teller, caught: a === b }
+  }
+}
+
+/** Enough for any drawing, and keeps a room small enough to send. */
+const MAX_INK = 24_000
+
+function draw(strokes: Stroke[], step: InkStep): Stroke[] {
+  const size = strokes.reduce((n, s) => n + s.p.length, 0)
+  switch (step.do) {
+    case 'start': return size > MAX_INK ? strokes : [...strokes, step.stroke]
+    case 'extend': return size > MAX_INK ? strokes : strokes.map((s, i) => (i === strokes.length - 1 ? { ...s, p: s.p + step.p } : s))
+    case 'undo': return strokes.slice(0, -1)
+    case 'clear': return []
   }
 }
 
@@ -233,7 +309,22 @@ function withPicks(s: RoomState, picks: Play['picks'], rule: Rule, startedAt: nu
   }
 }
 
-export function reduce(s: RoomState, a: Action): RoomState {
+/** The game on the table right now, also inside Mix It Up. */
+export const currentGame = (s: RoomState): GameId | null =>
+  deal(s.code, s.table, s.category, positionOf(s), s.twoPhones)?.card.game ?? null
+
+export function reduce(before: RoomState, action: Action): RoomState {
+  const after = apply(before, action)
+  if (before.play.done || !after.play.done) return after
+  // Every finished card lights up the place its game lives in.
+  const game = currentGame(before)
+  if (!game) return after
+  const { world } = after
+  const place = placeOf(game)
+  return { ...after, world: { ...world, lights: world.lights + 1, places: { ...world.places, [place]: world.places[place] + 1 } } }
+}
+
+function apply(s: RoomState, a: Action): RoomState {
   if ('on' in a && a.on !== cardKey(s)) return s
   switch (a.type) {
     case 'name':
@@ -262,8 +353,15 @@ export function reduce(s: RoomState, a: Action): RoomState {
       if (play.done || play.log.length !== a.round) return s
       const words = set(play.words, a.slot, a.value)
       const [x, y] = words
-      if (!a.untilSame || x === null || y === null) return { ...s, play: { ...play, words } }
+      if (a.mode === 'hold' || x === null || y === null) return { ...s, play: { ...play, words } }
+      if (a.mode === 'both') return { ...s, play: { ...play, words, done: true }, stats: addScore(s.stats, { kind: 'shared' }) }
       const log = [...play.log, { a: x, b: y }]
+      if (a.mode !== 'meld') {
+        const winner = countWins(a.mode, log).findIndex((n) => n >= WINS_NEEDED)
+        const next = { ...play, words: [null, null] as Play['words'], log, startedAt: null }
+        if (winner < 0) return { ...s, play: next }
+        return { ...s, play: { ...next, done: true }, stats: addScore(s.stats, { kind: 'duel', winner: winner as Side }) }
+      }
       if (!sameWord(x, y)) return { ...s, play: { ...play, words: [null, null], log } }
       return { ...s, play: { ...play, words, log, done: true }, stats: addScore(s.stats, { kind: 'meld', tries: log.length }) }
     }
@@ -281,6 +379,22 @@ export function reduce(s: RoomState, a: Action): RoomState {
       // One phone makes one shared list, so there is nothing to compare.
       const total = a.sides.length === 2 ? 0 : RANKS
       return { ...s, play: { ...s.play, ranks, done }, stats: done ? addScore(s.stats, { kind: 'ranking', same: total && same, total }) : s.stats }
+    }
+    case 'move':
+      if (s.play.done || s.play.moves.length !== a.at) return s
+      return { ...s, play: { ...s.play, moves: [...s.play.moves, a.move] } }
+    case 'line':
+      if (s.play.done || s.play.lines.length !== a.at) return s
+      return { ...s, play: { ...s.play, lines: [...s.play.lines, a.text] } }
+    case 'ink':
+      if (s.play.done) return s
+      return { ...s, play: { ...s.play, ink: set(s.play.ink, a.side, draw(s.play.ink[a.side], a.step)) } }
+    case 'walk':
+      return { ...s, world: { ...s.world, at: set(s.world.at, a.side, a.to) } }
+    case 'bring-world': {
+      const places = { ...s.world.places }
+      for (const { id } of PLACES) places[id] = Math.max(places[id], a.world.places[id] ?? 0)
+      return { ...s, world: { ...s.world, places, lights: Math.max(s.world.lights, a.world.lights) } }
     }
     case 'time-up':
       if (s.play.done) return s

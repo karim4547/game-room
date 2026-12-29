@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../components/ui'
 import { useRoom } from '../state/useRoom'
+import { Shelf } from '../town/Shelf'
 import { StatList } from './StatList'
 
 export function StatsScreen() {
@@ -22,13 +23,14 @@ export function StatsScreen() {
           <StatList />
           {asking ? (
             <div className="grid grid-cols-2 gap-3">
-              <p className="col-span-2 text-center text-lg font-bold">{me === null ? 'Clear every score?' : 'Clear every score for both of you?'}</p>
+              <p className="col-span-2 text-center text-lg font-bold">{me === null ? 'Clear every score? The town stays lit.' : 'Clear every score for both of you? The town stays lit.'}</p>
               <Button look="velvet" onClick={() => setAsking(false)}>Keep them</Button>
               <Button onClick={() => { send({ type: 'reset-stats' }); setAsking(false) }}>Clear scores</Button>
             </div>
           ) : <Button look="velvet" onClick={() => setAsking(true)}>Start a new session</Button>}
         </>
       )}
+      <Shelf />
     </main>
   )
 }

@@ -33,7 +33,7 @@ export function KnowMe({ card, turn: subject, me, play, players, act }: GameProp
           ))}
         </div>
       ) : words[me] === null ? (
-        <WordForm label={me === subject ? 'Your real answer' : 'Your guess'} look={lookOf(me)} send="Lock in" onSend={(w) => { feedback('tap'); act.word(me, w, 0, false) }} />
+        <WordForm label={me === subject ? 'Your real answer' : 'Your guess'} look={lookOf(me)} send="Lock in" onSend={(w) => { feedback('tap'); act.word(me, w, 0, 'hold') }} />
       ) : (
         <p className="grid min-h-14 place-items-center text-center text-lg font-bold">Locked in. Waiting for {players[other(me)]}</p>
       ))}

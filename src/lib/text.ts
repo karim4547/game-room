@@ -5,3 +5,9 @@ export function plain(text: string) {
 }
 
 export const sameWord = (a: string, b: string) => plain(a) !== '' && plain(a) === plain(b)
+
+/** 125000 -> "2:05" */
+export function clockText(ms: number) {
+  const seconds = Math.ceil(ms / 1000)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}

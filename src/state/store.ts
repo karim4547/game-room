@@ -2,7 +2,7 @@ import type { Side } from '../engine/types'
 import { randomCode } from '../engine/deck'
 import { learnClock, now, resetClock } from '../lib/clock'
 import { freshRoom, reduce, type Action, type RoomState } from './room'
-import { loadSaved, save, type Session, type Snapshot } from './session'
+import { loadSaved, loadWorld, save, saveWorld, type Session, type Snapshot } from './session'
 import { openWire, type Message, type Wire } from './wire'
 
 /*
@@ -42,13 +42,14 @@ class RoomStore {
   private lastHeard = 0
   private beat = 0
   private hiddenAt = 0
+  private savedLights = -1
   private view: View
   private readonly listeners = new Set<() => void>()
 
   constructor() {
     const saved = loadSaved()
     this.session = saved?.session ?? null
-    this.snapshot = saved?.snapshot ?? snapshotOf(freshRoom())
+    this.snapshot = saved?.snapshot ?? snapshotOf(freshRoom(undefined, undefined, true, loadWorld()))
     this.view = this.makeView()
     this.connect()
     document.addEventListener('visibilitychange', this.onVisibility)
@@ -74,21 +75,22 @@ class RoomStore {
   playOnePhone(players: [string, string]) {
     this.start({ mode: 'one-phone' }, this.session?.mode === 'one-phone'
       ? { ...this.snapshot, room: { ...this.snapshot.room, players } }
-      : snapshotOf(freshRoom(undefined, players)))
+      : snapshotOf(freshRoom(undefined, players, false, loadWorld())))
   }
 
   createRoom(name: string) {
     const code = randomCode()
-    this.start({ mode: 'live', seat: 0, code }, snapshotOf(freshRoom(code, [name, 'Player 2'])))
+    this.start({ mode: 'live', seat: 0, code }, snapshotOf(freshRoom(code, [name, 'Player 2'], true, loadWorld())))
   }
 
   joinRoom(code: string, name: string) {
-    this.start({ mode: 'live', seat: 1, code }, { ...snapshotOf(freshRoom(code, ['Player 1', name])), epoch: '' })
+    this.start({ mode: 'live', seat: 1, code }, { ...snapshotOf(freshRoom(code, ['Player 1', name], true, loadWorld())), epoch: '' })
     this.send({ type: 'name', side: 1, name })
+    this.send({ type: 'bring-world', world: loadWorld() })
   }
 
   leave() {
-    this.start(null, snapshotOf(freshRoom()))
+    this.start(null, snapshotOf(freshRoom(undefined, undefined, true, loadWorld())))
   }
 
   private get isGuest() { return this.session?.mode === 'live' && this.session.seat === 1 }
@@ -206,6 +208,10 @@ class RoomStore {
 
   private publish() {
     this.view = this.makeView()
+    if (this.session && this.view.synced && this.view.room.world.lights !== this.savedLights) {
+      this.savedLights = this.view.room.world.lights
+      saveWorld(this.view.room.world)
+    }
     save(this.session && { session: this.session, snapshot: this.snapshot })
     this.listeners.forEach((listener) => listener())
   }

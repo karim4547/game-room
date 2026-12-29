@@ -1,12 +1,15 @@
 import type { Card, GameId, Side } from '../engine/types'
-import type { Play, Rule, Score, Settings, Stats } from '../state/room'
+import type { InkStep, Play, Rule, Score, Settings, Stats, WordMode } from '../state/room'
 
 /** Everything a game can do to the card on the table. */
 export interface CardActions {
   update(play: Partial<Play>): void
   pick(slot: Side, value: number, rule: Rule, restartTimer?: boolean): void
   timeUp(rule: Rule): void
-  word(slot: Side, value: string, round: number, untilSame: boolean): void
+  word(slot: Side, value: string, round: number, mode: WordMode): void
+  move(at: number, move: number): void
+  line(at: number, text: string): void
+  ink(side: Side, step: InkStep): void
   place(sides: Side[], item: number, rank: number): void
   finish(score: Score, play?: Partial<Play>): void
 }
@@ -21,6 +24,8 @@ export interface GameProps<G extends GameId> {
   players: [string, string]
   settings: Settings
   stats: Stats
+  /** The same on both phones and different for every card. Boards and puzzles are built from it. */
+  seed: string
   act: CardActions
 }
 
